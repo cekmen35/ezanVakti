@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Ezan Vakti</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f4f7f6;
+            color: #333;
+        }
+        .container {
+            max-width: 400px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            color: #005a4a;
+        }
+        .input-group {
+            margin-bottom: 15px;
+        }
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        .input-group input {
+            width: 100%;
+            padding: 10px;
+            box-sizing: border-box;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: #008a70;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+        button:hover {
+            background-color: #005a4a;
+        }
+        button:disabled {
+            background-color: #aaa;
+            cursor: not-allowed;
+        }
+
+        #results {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            display: none;
+        }
+        #results h3 {
+            margin-top: 0;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 5px;
+        }
+        #prayer-times {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 1.1rem;
+            line-height: 1.6;
+        }
+        #status {
+            text-align: center;
+            margin-top: 10px;
+            font-style: italic;
+            color: #777;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Ezan Vakitleri</h1>
+
+        <div class="input-group">
+            <label for="city">Şehir:</label>
+            <input type="text" id="city" value="Ankara">
+        </div>
+
+        <div class="input-group">
+            <label for="country">Ülke:</label>
+            <input type="text" id="country" value="Turkey">
+        </div>
+
+        <button id="fetchButton" onclick="fetchTimes()">Vakitleri Getir</button>
+
+        <div id="status"></div>
+
+        <div id="results">
+            <h3 id="date-info"></h3>
+            <pre id="prayer-times"></pre> </div>
+    </div>
+
+    <script>
+        async function fetchTimes() {
+            const city = document.getElementById('city').value;
+            const country = document.getElementById('country').value;
+            const button = document.getElementById('fetchButton');
+            const status = document.getElementById('status');
+            const resultsDiv = document.getElementById('results');
+
+            if (!city || !country) {
+                alert("Şehir ve Ülke boş bırakılamaz.");
+                return;
+            }
+
+            button.disabled = true;
+            button.innerText = "Yükleniyor...";
+            status.innerText = "Vakitler alınıyor...";
+            resultsDiv.style.display = 'none';
+
+            try {
+                const [data, error] = await window.pywebview.api.get_prayer_times(city, country);
+
+                if (error) {
+                    status.innerText = "Hata oluştu.";
+                    alert("Hata: " + error);
+                } else {
+                    status.innerText = "Vakitler başarıyla alındı.";
+                    displayResults(data);
+                }
+            } catch (e) {
+                status.innerText = "Kritik hata.";
+                alert("Bir hata oluştu: " + e);
+            } finally {
+                button.disabled = false;
+                button.innerText = "Vakitleri Getir";
+            }
+        }
+
+        function displayResults(data) {
+            const resultsDiv = document.getElementById('results');
+            const dateLabel = document.getElementById('date-info');
+            const timesLabel = document.getElementById('prayer-times');
+
+            const timings = data.timings;
+            const date_readable = data.date.readable;
+            const hijri_date = data.date.hijri.date;
+
+            dateLabel.innerText = `${date_readable} (Hicri: ${hijri_date})`;
+
+            let times_text = "";
+            times_text += `İmsak : ${timings.Imsak}\n`;
+            times_text += `Sabah : ${timings.Fajr}\n`;
+            times_text += `Güneş : ${timings.Sunrise}\n`;
+            times_text += `Öğle  : ${timings.Dhuhr}\n`;
+            times_text += `İkindi: ${timings.Asr}\n`;
+            times_text += `Akşam : ${timings.Maghrib}\n`;
+            times_text += `Yatsı : ${timings.Isha}`;
+
+            timesLabel.innerText = times_text;
+            resultsDiv.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
